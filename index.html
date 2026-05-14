@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgroControl ICA — Sistema de Control Empresarial</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.47.0/tabler-icons.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #f5f4f0;
+      --surface: #ffffff;
+      --surface2: #f0efeb;
+      --border: rgba(0,0,0,0.10);
+      --border2: rgba(0,0,0,0.18);
+      --text: #1a1a18;
+      --text2: #5f5e5a;
+      --text3: #888780;
+      --green: #1D9E75;
+      --green-light: #E1F5EE;
+      --green-dark: #085041;
+      --amber: #EF9F27;
+      --amber-light: #FAEEDA;
+      --amber-dark: #633806;
+      --red: #E24B4A;
+      --red-light: #FCEBEB;
+      --red-dark: #501313;
+      --blue: #378ADD;
+      --blue-light: #E6F1FB;
+      --radius: 12px;
+      --radius-sm: 8px;
+    }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    /* Layout */
+    .page { max-width: 1200px; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+
+    /* Topbar */
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--surface); border: 0.5px solid var(--border);
+      border-radius: var(--radius); padding: 1rem 1.5rem; margin-bottom: 1.5rem;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+    }
+    .logo { display: flex; align-items: center; gap: 12px; }
+    .logo-icon {
+      width: 40px; height: 40px; background: var(--green);
+      border-radius: 10px; display: flex; align-items: center; justify-content: center;
+    }
+    .logo-icon svg { width: 22px; height: 22px; stroke: white; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .brand-name { font-size: 16px; font-weight: 600; color: var(--text); }
+    .brand-sub { font-size: 11px; color: var(--text3); }
+    .topbar-right { display: flex; align-items: center; gap: 14px; }
+    .badge-live {
+      background: var(--green-light); color: var(--green-dark);
+      font-size: 11px; font-weight: 600; padding: 4px 12px;
+      border-radius: 20px; display: flex; align-items: center; gap: 6px;
+    }
+    .dot-live {
+      width: 7px; height: 7px; border-radius: 50%; background: var(--green);
+      animation: pulse 1.5s infinite;
+    }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.35} }
+    .clock { font-size: 12px; color: var(--text3); }
+    .nav-pills { display: flex; gap: 4px; }
+    .nav-pill {
+      font-size: 12px; padding: 5px 14px; border-radius: 20px;
+      border: 0.5px solid var(--border2); background: transparent;
+      color: var(--text2); cursor: pointer; transition: all 0.15s;
+    }
+    .nav-pill.active, .nav-pill:hover { background: var(--green); color: white; border-color: var(--green); }
+
+    /* Section label */
+    .sec-label {
+      font-size: 10px; font-weight: 700; letter-spacing: 0.1em;
+      text-transform: uppercase; color: var(--text3); margin-bottom: 10px;
+    }
+
+    /* KPI Grid */
+    .kpi-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; margin-bottom: 1.5rem; }
+    .kpi-card {
+      background: var(--surface); border: 0.5px solid var(--border);
+      border-radius: var(--radius); padding: 1.2rem 1.4rem;
+      position: relative; overflow: hidden;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+      transition: box-shadow 0.2s;
+    }
+    .kpi-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
+    .kpi-card::before { content:''; position:absolute; top:0; left:0; right:0; height:4px; border-radius: var(--radius) var(--radius) 0 0; }
+    .kpi-card.ok::before { background: var(--green); }
+    .kpi-card.warn::before { background: var(--amber); }
+    .kpi-card.danger::before { background: var(--red); }
+    .kpi-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .kpi-icon { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+    .kpi-icon.ok { background: var(--green-light); color: var(--green); }
+    .kpi-icon.warn { background: var(--amber-light); color: var(--amber); }
+    .kpi-icon.danger { background: var(--red-light); color: var(--red); }
+    .kpi-label { font-size: 11px; color: var(--text2); font-weight: 500; }
+    .kpi-value { font-size: 32px; font-weight: 700; color: var(--text); line-height: 1; margin: 4px 0; }
+    .kpi-delta { font-size: 11px; font-weight: 600; display: flex; align-items: center; gap: 4px; }
+    .kpi-delta.ok { color: var(--green-dark); }
+    .kpi-delta.warn { color: var(--amber-dark); }
+    .kpi-target { font-size: 10px; color: var(--text3); margin-top: 2px; }
+    .kpi-bar-wrap { height: 5px; background: var(--surface2); border-radius: 3px; margin-top: 14px; overflow: hidden; }
+    .kpi-bar { height: 100%; border-radius: 3px; transition: width 1.2s ease; }
+
+    /* Charts row */
+    .charts-row { display: grid; grid-template-columns: 3fr 2fr; gap: 14px; margin-bottom: 1.5rem; }
+    .chart-card {
+      background: var(--surface); border: 0.5px solid var(--border);
+      border-radius: var(--radius); padding: 1.25rem 1.4rem;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+    }
+    .chart-title { font-size: 13px; font-weight: 600; color: var(--text); }
+    .chart-sub { font-size: 11px; color: var(--text3); margin-top: 2px; }
+    .legend-row { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0 8px; }
+    .legend-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text2); }
+    .legend-sq { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+    /* Bottom grid */
+    .bottom-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-bottom: 1.5rem; }
+    .panel {
+      background: var(--surface); border: 0.5px solid var(--border);
+      border-radius: var(--radius); padding: 1.25rem 1.4rem;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+    }
+
+    /* Alerts */
+    .alert-item { display: flex; align-items: flex-start; gap: 10px; padding: 9px 0; border-bottom: 0.5px solid var(--border); }
+    .alert-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .alert-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 4px; }
+    .alert-dot.red { background: var(--red); }
+    .alert-dot.amber { background: var(--amber); }
+    .alert-dot.green { background: var(--green); }
+    .alert-text { font-size: 12px; color: var(--text); line-height: 1.45; }
+    .alert-meta { font-size: 10px; color: var(--text3); margin-top: 2px; }
+
+    /* Tabs */
+    .tab-row { display: flex; gap: 4px; margin-bottom: 12px; }
+    .tab-btn {
+      font-size: 11px; padding: 4px 12px; border-radius: 20px;
+      border: 0.5px solid var(--border2); background: transparent;
+      color: var(--text2); cursor: pointer; transition: all 0.15s;
+    }
+    .tab-btn.active { background: var(--green-light); color: var(--green-dark); border-color: #5DCAA5; font-weight: 600; }
+
+    /* Field rows */
+    .field-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 7px 0; border-bottom: 0.5px solid var(--border); font-size: 12px;
+    }
+    .field-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .field-name { color: var(--text2); }
+    .field-val { font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 6px; }
+    .pill { font-size: 10px; padding: 2px 8px; border-radius: 20px; font-weight: 700; }
+    .pill.ok { background: var(--green-light); color: var(--green-dark); }
+    .pill.warn { background: var(--amber-light); color: var(--amber-dark); }
+    .pill.bad { background: var(--red-light); color: var(--red-dark); }
+
+    /* AgroBot */
+    .bot-messages { display: flex; flex-direction: column; gap: 10px; height: 200px; overflow-y: auto; margin-bottom: 10px; padding-right: 4px; }
+    .bot-messages::-webkit-scrollbar { width: 3px; }
+    .bot-messages::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+    .bot-msg-wrap { display: flex; flex-direction: column; }
+    .msg-sender { font-size: 10px; font-weight: 600; color: var(--text3); margin-bottom: 3px; }
+    .msg-sender.right { text-align: right; }
+    .msg-bubble { font-size: 12px; line-height: 1.5; padding: 9px 12px; border-radius: 10px; max-width: 90%; }
+    .msg-bubble.ai { background: var(--green-light); color: var(--green-dark); border-radius: 2px 10px 10px 10px; }
+    .msg-bubble.user { background: var(--surface2); color: var(--text); border-radius: 10px 2px 10px 10px; align-self: flex-end; }
+    .bot-input-row { display: flex; gap: 8px; }
+    .bot-input {
+      flex: 1; font-size: 12px; padding: 8px 12px;
+      border: 0.5px solid var(--border2); border-radius: 8px;
+      background: var(--surface2); color: var(--text); outline: none;
+      transition: border-color 0.15s;
+    }
+    .bot-input:focus { border-color: var(--green); }
+    .bot-send {
+      font-size: 12px; padding: 8px 16px; border-radius: 8px;
+      background: var(--green); color: white; border: none;
+      cursor: pointer; font-weight: 600; transition: opacity 0.15s;
+    }
+    .bot-send:hover { opacity: 0.88; }
+
+    /* Tech panel */
+    .tech-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .tech-item {
+      background: var(--surface2); border-radius: 8px;
+      padding: 10px; text-align: center;
+    }
+    .tech-item i { font-size: 22px; color: var(--green); }
+    .tech-name { font-size: 10px; font-weight: 600; color: var(--text2); margin-top: 4px; }
+    .tech-cost { font-size: 10px; color: var(--text3); }
+
+    /* Lotes table */
+    .lotes-wrap { overflow-x: auto; }
+    table.lotes { width: 100%; border-collapse: collapse; font-size: 12px; }
+    table.lotes th { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text3); padding: 6px 8px; border-bottom: 1px solid var(--border2); text-align: left; }
+    table.lotes td { padding: 8px 8px; border-bottom: 0.5px solid var(--border); color: var(--text); }
+    table.lotes tr:last-child td { border-bottom: none; }
+    table.lotes tr:hover td { background: var(--surface2); }
+
+    /* Progress circle */
+    .circle-wrap { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+    .circle-label { font-size: 12px; color: var(--text2); }
+    .circle-val { font-size: 16px; font-weight: 700; color: var(--text); }
+
+    /* Footer */
+    .footer { text-align: center; font-size: 11px; color: var(--text3); margin-top: 2rem; }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .kpi-grid { grid-template-columns: 1fr 1fr; }
+      .charts-row { grid-template-columns: 1fr; }
+      .bottom-grid { grid-template-columns: 1fr; }
+      .tech-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 600px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+      .nav-pills { display: none; }
+      .topbar { flex-wrap: wrap; gap: 10px; }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <!-- Topbar -->
+  <div class="topbar">
+    <div class="logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24"><path d="M12 2a9 9 0 0 1 9 9c0 4-2.5 8-9 11C5.5 19 3 15 3 11a9 9 0 0 1 9-9z"/><path d="M12 7v5l3 3"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">AgroControl ICA</div>
+        <div class="brand-sub">Sistema de Control Empresarial · Ica, Perú</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="nav-pills">
+        <button class="nav-pill active">Dashboard</button>
+        <button class="nav-pill">Campos</button>
+        <button class="nav-pill">Logística</button>
+        <button class="nav-pill">Reportes</button>
+      </div>
+      <span class="badge-live"><span class="dot-live"></span> En vivo</span>
+      <span class="clock" id="clock">—</span>
+    </div>
+  </div>
+
+  <!-- KPIs -->
+  <div class="sec-label">Indicadores estratégicos — semana actual</div>
+  <div class="kpi-grid">
+    <div class="kpi-card ok">
+      <div class="kpi-header">
+        <div>
+          <div class="kpi-label">OTIF — Entrega puntual y completa</div>
+        </div>
+        <div class="kpi-icon ok"><i class="ti ti-truck-delivery"></i></div>
+      </div>
+      <div class="kpi-value">96.2%</div>
+      <div class="kpi-delta ok"><i class="ti ti-trending-up"></i> +1.2% vs semana anterior</div>
+      <div class="kpi-target">Meta: ≥ 95% &nbsp;·&nbsp; Herramienta: ERP + Power BI</div>
+      <div class="kpi-bar-wrap"><div class="kpi-bar" style="width:96.2%;background:var(--green);"></div></div>
+    </div>
+    <div class="kpi-card ok">
+      <div class="kpi-header">
+        <div>
+          <div class="kpi-label">Merma o rechazo en destino</div>
+        </div>
+        <div class="kpi-icon ok"><i class="ti ti-leaf"></i></div>
+      </div>
+      <div class="kpi-value">2.8%</div>
+      <div class="kpi-delta ok"><i class="ti ti-trending-down"></i> -0.4% vs semana anterior</div>
+      <div class="kpi-target">Meta: ≤ 3% &nbsp;·&nbsp; Herramienta: IoT + Trazabilidad</div>
+      <div class="kpi-bar-wrap"><div class="kpi-bar" style="width:93.3%;background:var(--green);"></div></div>
+    </div>
+    <div class="kpi-card warn">
+      <div class="kpi-header">
+        <div>
+          <div class="kpi-label">Rendimiento agrícola por hectárea</div>
+        </div>
+        <div class="kpi-icon warn"><i class="ti ti-chart-bar"></i></div>
+      </div>
+      <div class="kpi-value">16.8 t/ha</div>
+      <div class="kpi-delta warn"><i class="ti ti-alert-triangle"></i> 88.4% del plan (meta ≥ 95%)</div>
+      <div class="kpi-target">Plan: 19.0 t/ha &nbsp;·&nbsp; Herramienta: Drones + FMS</div>
+      <div class="kpi-bar-wrap"><div class="kpi-bar" style="width:88.4%;background:var(--amber);"></div></div>
+    </div>
+  </div>
+
+  <!-- Charts -->
+  <div class="charts-row">
+    <div class="chart-card">
+      <div class="chart-title">Evolución OTIF — últimas 8 semanas</div>
+      <div class="chart-sub">% cumplimiento logístico semanal vs meta</div>
+      <div class="legend-row">
+        <div class="legend-item"><div class="legend-sq" style="background:#1D9E75;"></div> OTIF real</div>
+        <div class="legend-item"><div class="legend-sq" style="background:#EF9F27; border:1.5px dashed #BA7517;"></div> Meta 95%</div>
+      </div>
+      <div style="position:relative;width:100%;height:220px;">
+        <canvas id="otifChart" role="img" aria-label="Evolución OTIF 8 semanas">OTIF S1-S8: 91, 93, 90, 94, 95, 93, 97, 96.2</canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Causas de merma — lote actual</div>
+      <div class="chart-sub">% sobre total descartado en destino</div>
+      <div class="legend-row">
+        <div class="legend-item"><div class="legend-sq" style="background:#E24B4A;"></div> Cadena de frío 38%</div>
+        <div class="legend-item"><div class="legend-sq" style="background:#EF9F27;"></div> Packing 29%</div>
+        <div class="legend-item"><div class="legend-sq" style="background:#378ADD;"></div> Campo 22%</div>
+        <div class="legend-item"><div class="legend-sq" style="background:#888780;"></div> Transporte 11%</div>
+      </div>
+      <div style="position:relative;width:100%;height:220px;">
+        <canvas id="mermaChart" role="img" aria-label="Causas de merma en dona">Cadena de frío 38%, Packing 29%, Campo 22%, Transporte 11%</canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom -->
+  <div class="bottom-grid">
+
+    <!-- Alertas -->
+    <div class="panel">
+      <div class="sec-label">Alertas automáticas</div>
+      <div class="alert-item">
+        <div class="alert-dot red"></div>
+        <div>
+          <div class="alert-text">Campo Sur C4: estrés hídrico detectado por dron</div>
+          <div class="alert-meta">Hace 18 min · IoT + Dron agrícola</div>
+        </div>
+      </div>
+      <div class="alert-item">
+        <div class="alert-dot red"></div>
+        <div>
+          <div class="alert-text">Lote EX-0392: temperatura cadena frío +0.8°C sobre límite</div>
+          <div class="alert-meta">Hace 1h · Sensor IoT S-EX-0392</div>
+        </div>
+      </div>
+      <div class="alert-item">
+        <div class="alert-dot amber"></div>
+        <div>
+          <div class="alert-text">Campo Sur D1: rendimiento 12% bajo plan — ajuste fertilización</div>
+          <div class="alert-meta">Hace 3h · Software FMS</div>
+        </div>
+      </div>
+      <div class="alert-item">
+        <div class="alert-dot amber"></div>
+        <div>
+          <div class="alert-text">IA predice riesgo medio de mosca de la fruta en sector Sur</div>
+          <div class="alert-meta">Hoy 07:00 · AgroBot IA predictivo</div>
+        </div>
+      </div>
+      <div class="alert-item">
+        <div class="alert-dot green"></div>
+        <div>
+          <div class="alert-text">Embarque Ica→Rotterdam confirmado · OTIF cumplido</div>
+          <div class="alert-meta">Hoy 08:15 · ERP exportaciones</div>
+        </div>
+      </div>
+      <div class="alert-item">
+        <div class="alert-dot green"></div>
+        <div>
+          <div class="alert-text">Auditoría calidad semana 8: aprobada sin observaciones</div>
+          <div class="alert-meta">Ayer · Control de calidad</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Campos -->
+    <div class="panel">
+      <div class="sec-label">Rendimiento por campo</div>
+      <div class="tab-row">
+        <button class="tab-btn active" onclick="showCampo('esp',this)">Espárrago</button>
+        <button class="tab-btn" onclick="showCampo('uva',this)">Uva</button>
+        <button class="tab-btn" onclick="showCampo('man',this)">Mango</button>
+      </div>
+      <div id="campo-esp">
+        <div class="field-row"><span class="field-name">Campo Norte A1</span><span class="field-val">19.4 t/ha <span class="pill ok">+2.1%</span></span></div>
+        <div class="field-row"><span class="field-name">Campo Norte B2</span><span class="field-val">18.1 t/ha <span class="pill ok">+0.3%</span></span></div>
+        <div class="field-row"><span class="field-name">Campo Centro C3</span><span class="field-val">17.6 t/ha <span class="pill warn">-3.8%</span></span></div>
+        <div class="field-row"><span class="field-name">Campo Sur C4</span><span class="field-val">14.2 t/ha <span class="pill bad">-12.1%</span></span></div>
+        <div class="field-row"><span class="field-name">Campo Sur D1</span><span class="field-val">16.8 t/ha <span class="pill warn">-5.2%</span></span></div>
+      </div>
+      <div id="campo-uva" style="display:none">
+        <div class="field-row"><span class="field-name">Viña Este E1</span><span class="field-val">22.1 t/ha <span class="pill ok">+4.0%</span></span></div>
+        <div class="field-row"><span class="field-name">Viña Este E2</span><span class="field-val">21.4 t/ha <span class="pill ok">+1.2%</span></span></div>
+        <div class="field-row"><span class="field-name">Viña Oeste F1</span><span class="field-val">18.9 t/ha <span class="pill warn">-2.4%</span></span></div>
+        <div class="field-row"><span class="field-name">Viña Sur F2</span><span class="field-val">20.3 t/ha <span class="pill ok">+0.8%</span></span></div>
+      </div>
+      <div id="campo-man" style="display:none">
+        <div class="field-row"><span class="field-name">Huerto Norte G1</span><span class="field-val">9.8 t/ha <span class="pill ok">+0.9%</span></span></div>
+        <div class="field-row"><span class="field-name">Huerto Sur G2</span><span class="field-val">8.3 t/ha <span class="pill bad">-7.1%</span></span></div>
+        <div class="field-row"><span class="field-name">Huerto Este G3</span><span class="field-val">10.2 t/ha <span class="pill ok">+2.3%</span></span></div>
+      </div>
+    </div>
+
+    <!-- AgroBot -->
+    <div class="panel" style="display:flex;flex-direction:column;">
+      <div class="sec-label">AgroBot IA — Asistente empresarial</div>
+      <div class="bot-messages" id="botChat">
+        <div class="bot-msg-wrap">
+          <div class="msg-sender">AgroBot</div>
+          <div class="msg-bubble ai">¡Hola! Soy AgroBot. Puedo consultar OTIF, merma, rendimiento de campos, riesgo de plagas, pronóstico climático o estado de pedidos. ¿En qué te ayudo?</div>
+        </div>
+        <div class="bot-msg-wrap">
+          <div class="msg-sender right">Gerencia</div>
+          <div class="msg-bubble user">¿Por qué bajó el rendimiento en Campo Sur C4?</div>
+        </div>
+        <div class="bot-msg-wrap">
+          <div class="msg-sender">AgroBot</div>
+          <div class="msg-bubble ai">El dron detectó estrés hídrico en sector C4 hace 18 min. Recomiendo: activar riego suplementario y revisar el sensor de humedad S-C4-03 que reporta lectura anómala desde las 06:00.</div>
+        </div>
+      </div>
+      <div class="bot-input-row">
+        <input class="bot-input" id="botInput" type="text" placeholder="Escribe tu consulta…" />
+        <button class="bot-send" onclick="sendBot()">Enviar</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Lotes de exportación -->
+  <div class="sec-label" style="margin-bottom:10px;">Lotes de exportación activos</div>
+  <div class="panel" style="margin-bottom:1.5rem;">
+    <div class="lotes-wrap">
+      <table class="lotes">
+        <thead>
+          <tr>
+            <th>Lote</th>
+            <th>Producto</th>
+            <th>Destino</th>
+            <th>Volumen</th>
+            <th>Merma</th>
+            <th>Estado</th>
+            <th>OTIF</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>EX-0392</td>
+            <td>Espárrago fresco</td>
+            <td>Rotterdam, NL</td>
+            <td>12 ton</td>
+            <td><span class="pill warn">3.1%</span></td>
+            <td><span class="pill warn">En tránsito</span></td>
+            <td><span class="pill ok">96%</span></td>
+          </tr>
+          <tr>
+            <td>EX-0389</td>
+            <td>Uva Red Globe</td>
+            <td>Miami, EEUU</td>
+            <td>8 ton</td>
+            <td><span class="pill ok">2.1%</span></td>
+            <td><span class="pill warn">En packing</span></td>
+            <td>—</td>
+          </tr>
+          <tr>
+            <td>EX-0385</td>
+            <td>Mango Kent</td>
+            <td>Madrid, ES</td>
+            <td>6 ton</td>
+            <td><span class="pill ok">1.8%</span></td>
+            <td><span class="pill ok">Entregado</span></td>
+            <td><span class="pill ok">98%</span></td>
+          </tr>
+          <tr>
+            <td>EX-0381</td>
+            <td>Espárrago fresco</td>
+            <td>Londres, UK</td>
+            <td>10 ton</td>
+            <td><span class="pill ok">2.5%</span></td>
+            <td><span class="pill ok">Entregado</span></td>
+            <td><span class="pill ok">97%</span></td>
+          </tr>
+          <tr>
+            <td>EX-0394</td>
+            <td>Uva Autumn Royal</td>
+            <td>Toronto, CA</td>
+            <td>5 ton</td>
+            <td>—</td>
+            <td><span class="pill" style="background:var(--blue-light);color:#185FA5;">Planificado</span></td>
+            <td>—</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Tecnología -->
+  <div class="sec-label" style="margin-bottom:10px;">Stack tecnológico implementado — inversión anual estimada</div>
+  <div class="panel" style="margin-bottom:1.5rem;">
+    <div class="tech-grid">
+      <div class="tech-item">
+        <i class="ti ti-server"></i>
+        <div class="tech-name">ERP Agrícola</div>
+        <div class="tech-cost">$15,000/año</div>
+      </div>
+      <div class="tech-item">
+        <i class="ti ti-chart-area"></i>
+        <div class="tech-name">Power BI</div>
+        <div class="tech-cost">$3,000/año</div>
+      </div>
+      <div class="tech-item">
+        <i class="ti ti-drone"></i>
+        <div class="tech-name">Drones</div>
+        <div class="tech-cost">$8,000/año</div>
+      </div>
+      <div class="tech-item">
+        <i class="ti ti-cpu"></i>
+        <div class="tech-name">Sensores IoT</div>
+        <div class="tech-cost">$5,000/año</div>
+      </div>
+      <div class="tech-item">
+        <i class="ti ti-plant"></i>
+        <div class="tech-name">Software FMS</div>
+        <div class="tech-cost">$10,000/año</div>
+      </div>
+      <div class="tech-item">
+        <i class="ti ti-robot"></i>
+        <div class="tech-name">IA + AgroBot</div>
+        <div class="tech-cost">$6,000/año</div>
+      </div>
+    </div>
+    <div style="margin-top:14px;padding-top:12px;border-top:0.5px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+      <span style="font-size:12px;color:var(--text2);">Total inversión tecnológica anual estimada</span>
+      <span style="font-size:18px;font-weight:700;color:var(--green);">$47,000 USD</span>
+    </div>
+  </div>
+
+  <div class="footer">
+    AgroControl ICA · Sistema de Control Empresarial · Ica, Perú · Desarrollado con KPIs, IoT, IA y ERP integrado
+  </div>
+
+</div>
+
+<script>
+  // Reloj
+  function tick() {
+    const now = new Date();
+    document.getElementById('clock').textContent =
+      now.toLocaleDateString('es-PE',{weekday:'short',day:'numeric',month:'short'}) +
+      ' · ' + now.toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'});
+  }
+  tick(); setInterval(tick, 30000);
+
+  // OTIF Chart
+  new Chart(document.getElementById('otifChart'), {
+    type: 'line',
+    data: {
+      labels: ['S1','S2','S3','S4','S5','S6','S7','S8'],
+      datasets: [
+        {
+          label: 'OTIF real', data: [91,93,90,94,95,93,97,96.2],
+          borderColor: '#1D9E75', backgroundColor: 'rgba(29,158,117,0.08)',
+          tension: 0.4, pointRadius: 5, pointBackgroundColor: '#1D9E75',
+          fill: true, borderWidth: 2
+        },
+        {
+          label: 'Meta 95%', data: [95,95,95,95,95,95,95,95],
+          borderColor: '#EF9F27', borderDash: [6,4],
+          pointRadius: 0, borderWidth: 1.5
+        }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ctx.dataset.label + ': ' + ctx.parsed.y.toFixed(1) + '%' } } },
+      scales: {
+        x: { grid: { color: 'rgba(0,0,0,0.04)' }, ticks: { font:{size:11}, color:'#888' } },
+        y: { min: 87, max: 100, ticks: { font:{size:11}, color:'#888', callback: v => v+'%' }, grid: { color: 'rgba(0,0,0,0.05)' } }
+      }
+    }
+  });
+
+  // Merma Chart
+  new Chart(document.getElementById('mermaChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Cadena de frío','Packing','Campo','Transporte'],
+      datasets: [{ data:[38,29,22,11], backgroundColor:['#E24B4A','#EF9F27','#378ADD','#888780'], borderWidth:2, borderColor:'#fff' }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      cutout: '62%',
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => ctx.label + ': ' + ctx.parsed + '%' } }
+      }
+    }
+  });
+
+  // Campos tabs
+  function showCampo(tipo, btn) {
+    ['esp','uva','man'].forEach(t => {
+      document.getElementById('campo-'+t).style.display = t===tipo ? 'block' : 'none';
+    });
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    if(btn) btn.classList.add('active');
+  }
+
+  // AgroBot
+  const responses = {
+    otif: "El OTIF actual es 96.2%, superando la meta del 95%. El embarque Ica→Rotterdam está confirmado a tiempo. No hay retrasos logísticos críticos esta semana.",
+    merma: "La merma está en 2.8%, dentro del límite del 3%. El principal problema es la cadena de frío (38% de causas). Recomiendo auditar el refrigerado del lote EX-0392 que registró temperatura anómala.",
+    plaga: "La IA predice riesgo medio de mosca de la fruta en sector Sur para los próximos 5 días. Condiciones: temperatura 27°C y humedad 68%. Se recomienda aplicación preventiva en los próximos 2 días.",
+    clima: "Pronóstico Ica: 3 días despejados, temperatura 22–28°C. Condiciones ideales para cosecha. Revisar humedad relativa el día 4 por frente nuboso del sur.",
+    pedido: "EX-0392 (Rotterdam): 12 ton espárrago, salida mañana 06:00. EX-0389 (Miami): en packing, listo en 2 días. EX-0385 (Madrid): entregado con OTIF 98%.",
+    rendimiento: "Rendimiento promedio: 16.8 t/ha, al 88.4% del plan. Campo Sur C4 es el más crítico (-12.1%). Campo Norte A1 lidera con 19.4 t/ha (+2.1% sobre plan).",
+    riego: "El sensor S-C4-03 reporta humedad del suelo en 28%, bajo el umbral mínimo de 35%. Recomiendo activar riego suplementario en sector C4 de inmediato por 3 horas.",
+    default: "Puedo consultar: OTIF, merma, rendimiento por campo, riesgo de plagas, pronóstico climático, estado de pedidos o riego. ¿Qué necesitas?"
+  };
+
+  function sendBot() {
+    const input = document.getElementById('botInput');
+    const msg = input.value.trim();
+    if (!msg) return;
+    const chat = document.getElementById('botChat');
+    const userWrap = document.createElement('div');
+    userWrap.className = 'bot-msg-wrap';
+    userWrap.innerHTML = '<div class="msg-sender right">Gerencia</div><div class="msg-bubble user">' + msg + '</div>';
+    chat.appendChild(userWrap);
+    input.value = '';
+    const lower = msg.toLowerCase();
+    let resp = responses.default;
+    if (lower.includes('otif') || lower.includes('entrega') || lower.includes('logística')) resp = responses.otif;
+    else if (lower.includes('merma') || lower.includes('calidad') || lower.includes('rechazo')) resp = responses.merma;
+    else if (lower.includes('plaga') || lower.includes('mosca') || lower.includes('insecto') || lower.includes('fumigación')) resp = responses.plaga;
+    else if (lower.includes('clima') || lower.includes('lluvia') || lower.includes('temperatura') || lower.includes('tiempo')) resp = responses.clima;
+    else if (lower.includes('pedido') || lower.includes('lote') || lower.includes('embarque') || lower.includes('exportación')) resp = responses.pedido;
+    else if (lower.includes('rendimiento') || lower.includes('tonelada') || lower.includes('campo') || lower.includes('hectárea')) resp = responses.rendimiento;
+    else if (lower.includes('riego') || lower.includes('agua') || lower.includes('humedad')) resp = responses.riego;
+    setTimeout(() => {
+      const botWrap = document.createElement('div');
+      botWrap.className = 'bot-msg-wrap';
+      botWrap.innerHTML = '<div class="msg-sender">AgroBot</div><div class="msg-bubble ai">' + resp + '</div>';
+      chat.appendChild(botWrap);
+      chat.scrollTop = chat.scrollHeight;
+    }, 600);
+    chat.scrollTop = chat.scrollHeight;
+  }
+
+  document.getElementById('botInput').addEventListener('keydown', e => { if(e.key==='Enter') sendBot(); });
+</script>
+</body>
+</html>
